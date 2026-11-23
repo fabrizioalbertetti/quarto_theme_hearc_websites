@@ -120,6 +120,8 @@ Les deux formes suivent les mêmes règles :
 | `.ipynb`           | Notebook        | téléchargé                 |
 | `.py`              | Python          | téléchargé                 |
 | `.zip`, `.csv`     | Archive, Données | téléchargé                |
+| `.html` reveal.js  | Présentation (sans taille) | ouvert dans un nouvel onglet |
+| autre `.html`      | Page web        | ouvert dans un nouvel onglet |
 | `https://…`        | Lien            | ouvert dans un nouvel onglet |
 | autre              | Fichier         | ouvert par le navigateur   |
 
@@ -137,6 +139,17 @@ Les deux formes suivent les mêmes règles :
   ```yaml
   documents:
     missing: soon    # défaut : hide
+  ```
+- Si seuls certains fichiers sont publiés (par exemple une liste copiée par la CI),
+  `published` désigne cette liste : un chemin par ligne, relatif au fichier liste
+  (lignes vides et commentaires `#` ignorés ; un dossier publie tout son contenu).
+  Un document qui n'y figure pas est traité comme absent (masqué ou « bientôt
+  disponible », selon `missing`), même si le fichier existe sur le disque :
+
+  ```yaml
+  documents:
+    missing: soon
+    published: public_files.txt
   ```
 
 ## Masquer un document ou une section
