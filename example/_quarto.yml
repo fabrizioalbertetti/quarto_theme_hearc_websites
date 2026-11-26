@@ -16,7 +16,10 @@ course:
   class: "IA I (ISC3-il) · MOIA (ISC3-id)"
   year: "Année 2026-2027"
 
-author: "Fabrizio Albertetti"
+# En-tête de la page : « Enseignant », puis « Assistant » en dessous
+# (assistant omis s'il est absent ou vide ; une liste de noms est possible)
+enseignant: "Fabrizio Albertetti"
+assistant: ""
 
 website:
   title: "Intelligence Artificielle"

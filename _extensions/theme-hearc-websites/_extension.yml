@@ -1,6 +1,6 @@
 title: Thème HE-Arc Ingénierie pour sites web de cours
 author: Fabrizio Albertetti
-version: 1.0.0
+version: 1.1.0
 quarto-required: ">=1.4.0"
 contributes:
   formats:
@@ -12,6 +12,10 @@ contributes:
         - hearc-web.scss
       filters:
         - documents.lua
+      # en-tête : « Enseignant » et « Assistant » (attributs enseignant et
+      # assistant) à la place de l'auteur
+      template-partials:
+        - title-metadata.html
       lang: fr
       toc: true
       toc-title: "Sections"

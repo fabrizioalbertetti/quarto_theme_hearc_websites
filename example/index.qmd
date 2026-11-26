@@ -1,7 +1,7 @@
 ---
 title: "Intelligence Artificielle"
 # Sous-titre par défaut : course.class · course.year (_quarto.yml) ;
-# auteur : author (_quarto.yml)
+# enseignant et assistant : enseignant, assistant (_quarto.yml)
 ---
 
 <!--

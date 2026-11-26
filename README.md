@@ -50,7 +50,8 @@ quarto update extension fabrizioalbertetti/quarto_theme_hearc_websites
      name: "Intelligence Artificielle"   # omis du sous-titre s'il est le titre de la page
      class: "IA I (ISC3-il) · MOIA (ISC3-id)"
      year: "Année 2026-2027"
-   author: "Fabrizio Albertetti"
+   enseignant: "Fabrizio Albertetti"   # en-tête : « Enseignant »
+   assistant: ""         # « Assistant », sous l'enseignant ; omis si vide
 
    website:
      title: "Intelligence Artificielle"

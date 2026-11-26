@@ -34,6 +34,16 @@
 -- {.soon} sur un lien force « bientôt disponible » pour ce document seul.
 -- Les liens externes (https://...) ne sont pas vérifiés.
 --
+-- Liste des fichiers publiés (facultatif) :
+--
+--   documents:
+--     published: public_files.txt
+--
+-- Un chemin par ligne, relatif au fichier liste (lignes vides et « # »
+-- ignorées ; un dossier publie tout son contenu). Un document local qui n'y
+-- figure pas est traité comme absent (masqué ou « bientôt disponible », selon
+-- missing), même si le fichier existe sur le disque.
+--
 -- Transmet aussi `course` (_quarto.yml) au sous-titre de la page si celui-ci
 -- n'est pas donné : « Nom du cours · Classe · Année ».
 
@@ -45,6 +55,9 @@ local TYPES = {
   zip   = { icon = "bi-file-earmark-zip", label = "Archive" },
   csv   = { icon = "bi-filetype-csv",     label = "Données" },
   html  = { icon = "bi-filetype-html",    label = "Page web" },
+  -- .html reveal.js (détecté au rendu) : taille non affichée, car le fichier
+  -- seul ne compte pas ses dépendances (dossier X_files/, images)
+  slides = { icon = "bi-easel",           label = "Présentation" },
   url   = { icon = "bi-box-arrow-up-right", label = "Lien" },
   other = { icon = "bi-file-earmark",     label = "Fichier" },
 }
@@ -57,6 +70,10 @@ local DOWNLOAD = { ipynb = true, py = true, zip = true, csv = true }
 local missing_mode = "hide"
 -- Fichiers absents masqués, signalés en une ligne à la fin du rendu
 local hidden_missing = {}
+-- Chemins publiés (option documents.published), normalisés ; nil = pas de liste
+local published = nil
+-- Documents présents mais absents de la liste publiée, signalés en une ligne
+local unpublished = {}
 
 local function html_escape(s)
   return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
@@ -79,14 +96,78 @@ local function file_type(target)
   return TYPES[ext] and ext or "other"
 end
 
+-- Dossier du document rendu
+local function doc_dir()
+  if quarto and quarto.doc and quarto.doc.input_file then
+    return pandoc.path.directory(quarto.doc.input_file)
+  end
+  return "."
+end
+
+-- Chemin du fichier lié, relatif au dossier du document rendu
+local function local_path(target)
+  -- pandoc encode les espaces des liens (« 2.1%20Minimax ») : décoder
+  local rel = target:gsub("[?#].*$", ""):gsub("%%(%x%x)", function(h)
+    return string.char(tonumber(h, 16))
+  end)
+  return pandoc.path.join({ doc_dir(), rel })
+end
+
+-- Forme comparable d'un chemin : séparateurs « / », sans « ./ » ni « / » final
+local function normalize(path)
+  path = pandoc.path.normalize(path):gsub("\\", "/"):gsub("/+$", "")
+  return (path:gsub("^%./", ""))
+end
+
+-- Charge la liste des fichiers publiés (chemins relatifs au fichier liste)
+local function load_published(list)
+  local list_path = pandoc.path.join({ doc_dir(), list })
+  local f = io.open(list_path, "r")
+  if not f then
+    quarto.log.warning("documents.published : liste « " .. list .. " » introuvable (option ignorée)")
+    return nil
+  end
+  local base = pandoc.path.directory(list_path)
+  local set = {}
+  for line in f:lines() do
+    line = line:gsub("\r$", ""):match("^%s*(.-)%s*$")
+    if line ~= "" and not line:match("^#") then
+      set[normalize(pandoc.path.join({ base, line }))] = true
+    end
+  end
+  f:close()
+  return set
+end
+
+-- Vrai si le document est dans la liste publiée, ou dans un dossier listé
+local function is_published(target)
+  if not published then
+    return true
+  end
+  local path = normalize(local_path(target))
+  while path and path ~= "" and path ~= "." do
+    if published[path] then
+      return true
+    end
+    path = path:match("^(.*)/[^/]*$")
+  end
+  return false
+end
+
+-- Vrai si le fichier HTML est une présentation reveal.js (Quarto ou autre)
+local function is_slides(target)
+  local f = io.open(local_path(target), "rb")
+  if not f then
+    return false
+  end
+  local head = f:read(96 * 1024) or ""
+  f:close()
+  return head:find("reveal.js", 1, true) ~= nil or head:find("revealjs", 1, true) ~= nil
+end
+
 -- Taille lisible (« 240 ko »), ou nil si le fichier n'existe pas
 local function file_size(target)
-  local dir = "."
-  if quarto and quarto.doc and quarto.doc.input_file then
-    dir = pandoc.path.directory(quarto.doc.input_file)
-  end
-  local path = pandoc.path.join({ dir, (target:gsub("[?#].*$", "")) })
-  local f = io.open(path, "rb")
+  local f = io.open(local_path(target), "rb")
   if not f then
     return nil
   end
@@ -127,7 +208,15 @@ local function resolve(link)
   local doc = { target = target, kind = kind, info = TYPES[kind], missing = false }
   if kind ~= "url" then
     doc.size = file_size(target)
-    if not doc.size then
+    -- présent sur le disque mais non publié : traité comme absent
+    if doc.size and not is_published(target) then
+      doc.size = nil
+      table.insert(unpublished, target)
+      if missing_mode == "hide" and not link.classes:includes("soon") then
+        return nil
+      end
+      doc.missing = true
+    elseif not doc.size then
       if missing_mode == "hide" and not link.classes:includes("soon") then
         table.insert(hidden_missing, target)
         return nil
@@ -135,6 +224,10 @@ local function resolve(link)
       doc.missing = true
       quarto.log.warning("documents : fichier introuvable « " .. target .. " » (affiché comme bientôt disponible)")
     end
+  end
+  if kind == "html" and not doc.missing and is_slides(target) then
+    kind, doc.size = "slides", nil
+    doc.kind, doc.info = kind, TYPES[kind]
   end
 
   doc.classes = { "hearc-doc-" .. kind }
@@ -149,7 +242,7 @@ local function resolve(link)
   doc.tag, doc.attrs = "a", ' href="' .. html_escape(target) .. '"'
   if doc.missing then
     doc.tag, doc.attrs = "span", ""
-  elseif kind == "url" or kind == "pdf" or kind == "html" then
+  elseif kind == "url" or kind == "pdf" or kind == "html" or kind == "slides" then
     doc.attrs = doc.attrs .. ' target="_blank" rel="noopener"'
   elseif DOWNLOAD[kind] then
     doc.attrs = doc.attrs .. " download"
@@ -282,6 +375,11 @@ local function Pandoc(doc)
     quarto.log.warning("documents : masqués car fichier absent (" .. #hidden_missing .. ") : "
       .. table.concat(hidden_missing, ", "))
   end
+  if #unpublished > 0 then
+    quarto.log.warning("documents : non publiés (absents de documents.published, "
+      .. (missing_mode == "hide" and "masqués" or "bientôt disponibles") .. ") ("
+      .. #unpublished .. ") : " .. table.concat(unpublished, ", "))
+  end
 end
 
 -- Option documents.missing ; sous-titre par défaut : « Nom du cours · Classe · Année »
@@ -295,6 +393,9 @@ local function Meta(meta)
     else
       quarto.log.warning("documents.missing : « " .. mode .. " » inconnu (hide ou soon)")
     end
+  end
+  if type(options) == "table" and options.published then
+    published = load_published(pandoc.utils.stringify(options.published))
   end
 
   local course = meta.course
