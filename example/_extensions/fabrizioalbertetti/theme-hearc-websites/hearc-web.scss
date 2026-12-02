@@ -110,18 +110,26 @@ main dl {
   grid-template-columns: max-content 1fr;
   gap: 0.35rem 1.2rem;
   margin: 1rem 0;
+  // terme en 1re colonne, définition(s) en 2e : un terme peut avoir plusieurs
+  // définitions (« : » sur plusieurs lignes), chacune sur sa propre ligne
   dt {
+    grid-column: 1;
     font-weight: 700;
     &::after {
       content: " :";
     }
   }
   dd {
+    grid-column: 2;
     margin: 0;
   }
   @media (max-width: 576px) {
     grid-template-columns: 1fr;
     gap: 0 0;
+    dt,
+    dd {
+      grid-column: 1;
+    }
     dd {
       margin-bottom: 0.6rem;
     }
