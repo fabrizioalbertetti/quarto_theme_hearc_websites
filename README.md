@@ -1,5 +1,10 @@
 # Extension Quarto : site web de cours HE-Arc Ingénierie
 
+> [!WARNING]
+> **Version en développement.** Cette extension est encore en cours de développement
+> et a été créée principalement avec l'IA générative. Vérifiez les rendus avant de les
+> distribuer.
+
 Extension Quarto pour publier la page web d'un cours, qui liste les documents (PDF,
 notebooks Jupyter, scripts Python…) classés par section. Le thème reprend la charte du logo
 HE-Arc Ingénierie : rouge `#FF0000`, noir, fond blanc.
@@ -180,6 +185,7 @@ _extensions/theme-hearc-websites/   l'extension Quarto (installée par `quarto a
   _extension.yml                    format `theme-hearc-websites-html`
   hearc-web.scss                    thème (couleurs, titres, cartes des documents)
   documents.lua                     blocs `::: documents` ; sous-titre depuis `course`
+  title-metadata.html               en-tête : « Enseignant » et « Assistant »
   logo-he-arc-ing.jpg               logo de la barre de navigation
   favicon.svg                       icône de l'onglet (« arc » rouge du logo)
 example/                            site d'exemple qui utilise l'extension
@@ -195,7 +201,7 @@ L'exemple utilise une copie de l'extension (`example/_extensions/`). Après chaq
 modification dans `_extensions/`, la recopier puis regénérer l'exemple :
 
 ```sh
-cp _extensions/theme-hearc-websites/* example/_extensions/fabrizioalbertetti/theme-hearc-websites/
+cp -r _extensions/theme-hearc-websites/. example/_extensions/fabrizioalbertetti/theme-hearc-websites/
 cd example && quarto render     # → example/_site/
 ```
 

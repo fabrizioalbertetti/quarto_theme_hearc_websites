@@ -52,7 +52,6 @@ Référence
 
 1 projet et des questionnaires (au maximum un par chapitre), en tout début de
 la leçon du chapitre suivant. Aucun matériel autorisé ; une absence vaut 1.
-Aucun matériel autorisé ; une absence vaut 1.
   $$\text{Note} = \frac{7 \cdot \text{Projet} + 3 \cdot \text{Questionnaires}}{10}$$
 :::
 
